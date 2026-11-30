@@ -18,6 +18,11 @@ export interface SetAbsentOptions {
   startDate?: string;
   endDate?: string | null;
   createdById: string;
+  /**
+   * Admins skip the business rules (past day needs a time entry, an open
+   * absence blocks new ones). Data consistency checks still apply.
+   */
+  skipBusinessRules?: boolean;
 }
 
 export interface AbsenceListItem {
@@ -183,9 +188,11 @@ export class AbsenceService {
     endDate?: string | null,
   ): Promise<void> {
     const actor = await this.getActiveUser(actorUserId);
-    // Admins may create an absence for any user of the platform.
+    // Admins may create an absence for any user of the platform, ignoring
+    // the business rules that apply to everyone else.
+    const isAdmin = actor.role === UserRole.ADMIN;
     const canManage =
-      actor.role === UserRole.ADMIN ||
+      isAdmin ||
       (await this.canManageAbsenceTarget(actorUserId, targetUserId));
 
     if (!canManage) {
@@ -196,6 +203,7 @@ export class AbsenceService {
       startDate,
       endDate,
       createdById: actorUserId,
+      skipBusinessRules: isAdmin,
     });
   }
 
@@ -402,11 +410,13 @@ export class AbsenceService {
       }
     }
 
-    await this.validateCreationDate(user.id, startedAt, now);
+    if (!options.skipBusinessRules) {
+      await this.validateCreationDate(user.id, startedAt, now);
 
-    const open = await this.absenceRepository.findOpenByUserId(user.id);
-    if (open) {
-      throw new AppError(400, MENSAGENS.AUSENCIA_JA_ATIVA);
+      const open = await this.absenceRepository.findOpenByUserId(user.id);
+      if (open) {
+        throw new AppError(400, MENSAGENS.AUSENCIA_JA_ATIVA);
+      }
     }
 
     const overlapping = await this.absenceRepository.findOverlapping(
