@@ -397,6 +397,98 @@ describe('AbsenceService creation rules', () => {
     assert.equal(created[0]?.createdById, admin.id);
   });
 
+  it('lets an admin create a past absence on a day without time entries', async () => {
+    const yesterday = shiftDateKey(formatDateKey(new Date()), -1);
+    const admin = makeUser({ id: 'admin-1', role: UserRole.ADMIN });
+    const target = makeUser({ id: 'user-2', name: 'Bruno' });
+    const { service, created } = createService({
+      actor: admin,
+      users: [target],
+      hasTimeEntry: false,
+    });
+
+    await service.createForActor(
+      admin.id,
+      target.id,
+      isoAt(yesterday, 6, 15),
+      isoAt(yesterday, 10, 0),
+    );
+
+    assert.equal(created.length, 1);
+    assert.equal(created[0]?.userId, target.id);
+  });
+
+  it('lets an admin create an absence while the user has an open one', async () => {
+    const tomorrow = shiftDateKey(formatDateKey(new Date()), 1);
+    const admin = makeUser({ id: 'admin-1', role: UserRole.ADMIN });
+    const target = makeUser({ id: 'user-2', name: 'Bruno' });
+    const { service, created } = createService({
+      actor: admin,
+      users: [target],
+      open: { id: 'absence-open' },
+    });
+
+    await service.createForActor(
+      admin.id,
+      target.id,
+      isoAt(tomorrow, 8, 0),
+      isoAt(tomorrow, 12, 0),
+    );
+
+    assert.equal(created.length, 1);
+  });
+
+  it('still refuses an admin creating an overlapping absence', async () => {
+    const tomorrow = shiftDateKey(formatDateKey(new Date()), 1);
+    const admin = makeUser({ id: 'admin-1', role: UserRole.ADMIN });
+    const target = makeUser({ id: 'user-2', name: 'Bruno' });
+    const { service, created } = createService({
+      actor: admin,
+      users: [target],
+      overlapping: { id: 'absence-other' },
+    });
+
+    await assert.rejects(
+      () =>
+        service.createForActor(
+          admin.id,
+          target.id,
+          isoAt(tomorrow, 8, 0),
+          isoAt(tomorrow, 12, 0),
+        ),
+      (error: unknown) => {
+        assert.ok(error instanceof AppError);
+        assert.equal(error.statusCode, 400);
+        assert.equal(error.message, MENSAGENS.AUSENCIA_SOBREPOSTA);
+        return true;
+      },
+    );
+    assert.equal(created.length, 0);
+  });
+
+  it('still refuses a non-admin creating an absence while one is open', async () => {
+    const tomorrow = shiftDateKey(formatDateKey(new Date()), 1);
+    const { service, created } = createService({
+      open: { id: 'absence-open' },
+    });
+
+    await assert.rejects(
+      () =>
+        service.createForActor(
+          'user-1',
+          'user-1',
+          isoAt(tomorrow, 8, 0),
+          isoAt(tomorrow, 12, 0),
+        ),
+      (error: unknown) => {
+        assert.ok(error instanceof AppError);
+        assert.equal(error.message, MENSAGENS.AUSENCIA_JA_ATIVA);
+        return true;
+      },
+    );
+    assert.equal(created.length, 0);
+  });
+
   it('refuses a non-admin creating an absence for a user outside their teams', async () => {
     const tomorrow = shiftDateKey(formatDateKey(new Date()), 1);
     const leader = makeUser({ id: 'leader-1', role: UserRole.LEADER });
