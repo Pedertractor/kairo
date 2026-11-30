@@ -182,11 +182,11 @@ export class AbsenceService {
     startDate: string,
     endDate?: string | null,
   ): Promise<void> {
-    await this.getActiveUser(actorUserId);
-    const canManage = await this.canManageAbsenceTarget(
-      actorUserId,
-      targetUserId,
-    );
+    const actor = await this.getActiveUser(actorUserId);
+    // Admins may create an absence for any user of the platform.
+    const canManage =
+      actor.role === UserRole.ADMIN ||
+      (await this.canManageAbsenceTarget(actorUserId, targetUserId));
 
     if (!canManage) {
       throw new AppError(403, MENSAGENS.PROIBIDO);
