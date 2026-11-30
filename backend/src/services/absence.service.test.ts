@@ -374,6 +374,55 @@ describe('AbsenceService creation rules', () => {
 
     assert.equal(created.length, 1);
   });
+
+  it('lets an admin create an absence for any user of the platform', async () => {
+    const tomorrow = shiftDateKey(formatDateKey(new Date()), 1);
+    const admin = makeUser({ id: 'admin-1', role: UserRole.ADMIN });
+    const target = makeUser({ id: 'user-2', name: 'Bruno' });
+    const { service, created } = createService({
+      actor: admin,
+      users: [target],
+      canLeaderManageUser: false,
+    });
+
+    await service.createForActor(
+      admin.id,
+      target.id,
+      isoAt(tomorrow, 8, 0),
+      isoAt(tomorrow, 12, 0),
+    );
+
+    assert.equal(created.length, 1);
+    assert.equal(created[0]?.userId, target.id);
+    assert.equal(created[0]?.createdById, admin.id);
+  });
+
+  it('refuses a non-admin creating an absence for a user outside their teams', async () => {
+    const tomorrow = shiftDateKey(formatDateKey(new Date()), 1);
+    const leader = makeUser({ id: 'leader-1', role: UserRole.LEADER });
+    const target = makeUser({ id: 'user-2', name: 'Bruno' });
+    const { service, created } = createService({
+      actor: leader,
+      users: [target],
+      canLeaderManageUser: false,
+    });
+
+    await assert.rejects(
+      () =>
+        service.createForActor(
+          leader.id,
+          target.id,
+          isoAt(tomorrow, 8, 0),
+          isoAt(tomorrow, 12, 0),
+        ),
+      (error: unknown) => {
+        assert.ok(error instanceof AppError);
+        assert.equal(error.statusCode, 403);
+        return true;
+      },
+    );
+    assert.equal(created.length, 0);
+  });
 });
 
 describe('AbsenceService cancel and early return', () => {
@@ -513,31 +562,6 @@ describe('AbsenceService team-scoped access', () => {
         assert.ok(error instanceof AppError);
         assert.equal(error.statusCode, 403);
         assert.equal(error.message, MENSAGENS.PROIBIDO);
-        return true;
-      },
-    );
-  });
-
-  it('does not let an application admin create an absence for unmanaged users', async () => {
-    const today = formatDateKey(new Date());
-    const tomorrow = shiftDateKey(today, 1);
-    const { service } = createService({
-      actor: makeUser({ id: 'admin-1', role: UserRole.ADMIN }),
-      canLeaderManageUser: false,
-      users: [makeUser({ id: 'other-user', name: 'Carlos' })],
-    });
-
-    await assert.rejects(
-      () =>
-        service.createForActor(
-          'admin-1',
-          'other-user',
-          isoAt(tomorrow, 6, 15),
-          isoAt(tomorrow, 10, 0),
-        ),
-      (error: unknown) => {
-        assert.ok(error instanceof AppError);
-        assert.equal(error.statusCode, 403);
         return true;
       },
     );
