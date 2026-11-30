@@ -16,9 +16,9 @@
       (function () {
         try {
           var p = localStorage.getItem('kairo-palette');
-          if (p !== 'white' && p !== 'black' && p !== 'colorful') p = 'white';
+          if (p !== 'white' && p !== 'black' && p !== 'colorful' && p !== 'christmas') p = 'white';
           document.documentElement.dataset.palette = p;
-          document.documentElement.classList.toggle('dark', p === 'black');
+          document.documentElement.classList.toggle('dark', p === 'black' || p === 'christmas');
         } catch (e) {}
       })();
     </script>

@@ -37,6 +37,12 @@ const PALETTE_OPTIONS: {
     description: 'Verde, azul, teal e âmbar em harmonia',
     swatches: ['#15803D', '#2B8AEE', '#E8B84A'],
   },
+  {
+    id: 'christmas',
+    label: 'Natal',
+    description: 'Noite de neve e visita do Papai Noel',
+    swatches: ['#0f2a1f', '#d42a2a', '#f2c14e'],
+  },
 ]
 
 interface PaletteDialogProps {

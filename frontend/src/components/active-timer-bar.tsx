@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom';
 import { Pause, Play, X } from 'lucide-react';
 
+import { CardSnow } from '@/components/christmas/card-snow';
+import { SantaClaus } from '@/components/christmas/santa-claus';
 import { Button } from '@/components/ui/button';
 import {
   useActiveTimer,
   useElapsedSeconds,
 } from '@/contexts/active-timer-context';
+import { useTheme } from '@/hooks/use-theme';
 import { formatElapsed } from '@/lib/format-elapsed';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +23,8 @@ export function ActiveTimerBar({ production = false }: { production?: boolean })
     dismissPausedTimer,
   } = useActiveTimer();
   const elapsedSeconds = useElapsedSeconds();
+  const { palette } = useTheme();
+  const festive = palette === 'christmas';
 
   const timerTarget = activeTimer ?? pausedTarget;
 
@@ -56,12 +61,26 @@ export function ActiveTimerBar({ production = false }: { production?: boolean })
       <div className='absolute inset-x-0 bottom-3 px-4 sm:px-6 lg:px-10'>
         <div
           className={cn(
-            'pointer-events-auto mx-auto flex max-w-5xl items-center justify-between gap-4 rounded-2xl border border-sidebar-primary/25 px-4 py-2.5 shadow-lg shadow-sidebar-primary/10',
-            'bg-brand-soft/45 backdrop-blur-md',
-            'dark:border-sidebar-primary/30 dark:bg-sidebar-primary/20 dark:shadow-sidebar-primary/15',
+            'pointer-events-auto relative mx-auto flex max-w-5xl items-center justify-between gap-4 rounded-2xl border px-4 py-2.5 shadow-lg',
+            festive
+              ? 'isolate border-white/10 bg-card shadow-black/40'
+              : [
+                  'border-sidebar-primary/25 shadow-sidebar-primary/10',
+                  'bg-brand-soft/45 backdrop-blur-md',
+                  'dark:border-sidebar-primary/30 dark:bg-sidebar-primary/20 dark:shadow-sidebar-primary/15',
+                ],
             !isRunning && 'opacity-95',
           )}
         >
+          {festive ? (
+            <>
+              <CardSnow />
+              <SantaClaus
+                sleeping={!isRunning}
+                className='absolute bottom-full right-3 h-10 w-[46px] sm:right-4'
+              />
+            </>
+          ) : null}
           <div className='min-w-0'>
             <div className='mb-0.5 flex items-center gap-2'>
               <span
@@ -78,12 +97,22 @@ export function ActiveTimerBar({ production = false }: { production?: boolean })
                 </span>
               ) : null}
               {timerLink.projectTitle ? (
-                <span className='truncate text-xs text-sidebar-primary/70'>
+                <span
+                  className={cn(
+                    'truncate text-xs',
+                    festive ? 'text-muted-foreground' : 'text-sidebar-primary/70',
+                  )}
+                >
                   {timerLink.projectTitle}
                 </span>
               ) : null}
             </div>
-            <p className='truncate text-sm font-medium text-sidebar-primary'>
+            <p
+              className={cn(
+                'truncate text-sm font-medium',
+                festive ? 'text-foreground' : 'text-sidebar-primary',
+              )}
+            >
               {production ? timerLink.title : <Link to={timerLink.to} className='hover:underline'>
                 {timerLink.title}
               </Link>}
@@ -92,7 +121,12 @@ export function ActiveTimerBar({ production = false }: { production?: boolean })
 
           <div className='flex shrink-0 items-center gap-3'>
             {isRunning ? (
-              <span className='font-mono text-lg font-semibold tabular-nums text-sidebar-primary'>
+              <span
+                className={cn(
+                  'font-mono text-lg font-semibold tabular-nums',
+                  festive ? 'text-[color:var(--xmas-gold)]' : 'text-sidebar-primary',
+                )}
+              >
                 {formatElapsed(elapsedSeconds)}
               </span>
             ) : null}
