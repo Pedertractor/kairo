@@ -105,7 +105,6 @@ export function AbsencesPage() {
   const isSupervisor = user?.role === 'SUPERVISOR'
   const [absences, setAbsences] = useState<AbsenceListItem[]>([])
   const [users, setUsers] = useState<AbsenceUserOption[]>([])
-  const [createUsers, setCreateUsers] = useState<AbsenceUserOption[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [userFilter, setUserFilter] = useState(ALL_USERS)
@@ -197,24 +196,6 @@ export function AbsencesPage() {
   useEffect(() => {
     void load()
   }, [load])
-
-  useEffect(() => {
-    if (!isAdmin) {
-      setCreateUsers(users)
-      return
-    }
-
-    void (async () => {
-      try {
-        const data = await api<AbsenceListResponse>('/absences', {
-          toastOnError: false,
-        })
-        setCreateUsers(data.users)
-      } catch {
-        setCreateUsers(users)
-      }
-    })()
-  }, [isAdmin, users])
 
   useEffect(() => {
     if (!user?.hasOwnedTeams || isLoading || markedSeenRef.current) {
@@ -628,7 +609,7 @@ export function AbsencesPage() {
       {user ? (
         <CreateAbsenceDialog
           open={isCreateOpen}
-          users={createUsers}
+          users={users}
           currentUserId={user.id}
           onOpenChange={setIsCreateOpen}
           onCreated={(data) => {
