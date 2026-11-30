@@ -1,7 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { ChristmasDecorations } from '@/components/christmas/christmas-decorations';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AuthProvider } from '@/contexts/auth-context';
@@ -20,7 +19,6 @@ createRoot(document.getElementById('root')!).render(
           <TooltipProvider>
             <App />
             <Toaster />
-            <ChristmasDecorations />
           </TooltipProvider>
         </AuthProvider>
       </ThemeProvider>

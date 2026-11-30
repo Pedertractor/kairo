@@ -8,12 +8,10 @@ import {
   type ReactNode,
 } from 'react'
 
-export type Palette = 'white' | 'black' | 'colorful' | 'christmas'
+export type Palette = 'white' | 'black' | 'colorful'
 
 const STORAGE_KEY = 'kairo-palette'
-const VALID_PALETTES: Palette[] = ['white', 'black', 'colorful', 'christmas']
-/** Palettes built on a dark background, so `dark:` utilities apply. */
-const DARK_PALETTES: Palette[] = ['black', 'christmas']
+const VALID_PALETTES: Palette[] = ['white', 'black', 'colorful']
 
 interface ThemeContextValue {
   palette: Palette
@@ -25,7 +23,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null)
 export function applyPaletteToDocument(palette: Palette) {
   const root = document.documentElement
   root.dataset.palette = palette
-  root.classList.toggle('dark', DARK_PALETTES.includes(palette))
+  root.classList.toggle('dark', palette === 'black')
 }
 
 function readStoredPalette(): Palette {
