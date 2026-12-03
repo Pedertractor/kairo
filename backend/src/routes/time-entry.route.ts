@@ -3,6 +3,7 @@ import { TimeEntryController } from '../controllers/time-entry.controller.js';
 import { AbsenceRepository } from '../repositories/absence.repository.js';
 import { CardHistoryRepository } from '../repositories/card-history.repository.js';
 import { CardRepository } from '../repositories/card.repository.js';
+import { HierarchyRepository } from '../repositories/hierarchy.repository.js';
 import { TaskRepository } from '../repositories/task.repository.js';
 import { TeamRepository } from '../repositories/team.repository.js';
 import { TimeEntryRepository } from '../repositories/time-entry.repository.js';
@@ -31,6 +32,7 @@ export async function timeEntryRoutes(app: FastifyInstance) {
       userRepository,
       absenceService,
       new CardHistoryRepository(app.prisma),
+      new HierarchyRepository(app.prisma),
     ),
     userRepository,
   );
