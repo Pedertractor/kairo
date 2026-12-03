@@ -286,6 +286,7 @@ export class TimeEntryController {
         query.data.date,
         query.data.teamId,
         query.data.userId,
+        { leaderId: query.data.leaderId, includeSupervisedLeaders: true },
       );
 
       return sendSuccess(reply, dashboard);

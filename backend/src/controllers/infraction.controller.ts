@@ -15,9 +15,21 @@ export class InfractionController {
     private readonly hierarchy?: Pick<HierarchyRepository, 'findLeaderUserIdsOfSupervisor'>,
   ) {}
 
-  listLeaders = async (_request: FastifyRequest, reply: FastifyReply) => {
+  listLeaders = async (request: FastifyRequest, reply: FastifyReply) => {
     try {
-      return sendSuccess(reply, { leaders: await this.leaders.list() });
+      const user = await this.users.findById(request.user.sub);
+      if (!user?.active || (user.role !== 'ADMIN' && user.role !== 'SUPERVISOR')) {
+        throw new AppError(403, 'Acesso proibido');
+      }
+      if (user.role === 'ADMIN') {
+        return sendSuccess(reply, { leaders: await this.leaders.list() });
+      }
+      // A supervisor only picks between themself and the leaders below them,
+      // the same people whose collaborators `getReport` already lets through.
+      const leaderIds = this.hierarchy
+        ? await this.hierarchy.findLeaderUserIdsOfSupervisor({ unit: user.unit, card: user.cardNumber })
+        : [];
+      return sendSuccess(reply, { leaders: await this.leaders.list([user.id, ...leaderIds]) });
     } catch (error) {
       return handleControllerError(error, reply);
     }

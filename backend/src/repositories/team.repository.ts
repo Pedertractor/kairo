@@ -47,6 +47,26 @@ export class TeamRepository {
     });
   }
 
+  /** Same as `findMembershipsByUserId`, for several users at once (a team may appear more than once). */
+  findMembershipsByUserIds(
+    userIds: string[],
+    options: { active: boolean; adminOnly?: boolean },
+  ) {
+    return this.prisma.teamMember.findMany({
+      where: {
+        userId: { in: userIds },
+        ...(options.adminOnly ? { role: 'ADMIN' } : {}),
+        team: { active: options.active },
+      },
+      include: {
+        team: {
+          include: memberInclude,
+        },
+      },
+      orderBy: { team: { name: 'asc' } },
+    });
+  }
+
   findMembershipByTeamAndUser(teamId: string, userId: string) {
     return this.prisma.teamMember.findUnique({
       where: {
