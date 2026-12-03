@@ -24,6 +24,7 @@
     "db:seed:cost-centers": "tsx prisma/sync-cost-centers.ts",
     "db:sync:cost-centers": "tsx prisma/sync-cost-centers.ts",
     "db:sync:shifts": "tsx prisma/sync-shifts.ts",
+    "db:set-supervisor": "tsx prisma/set-supervisor.ts",
     "db:tmp:reset-cost-centers": "tsx prisma/tmp-reset-cost-centers.ts",
     "db:seed:all": "tsx prisma/seed.ts && tsx prisma/seed-clients.ts && tsx prisma/seed-machines.ts && tsx prisma/sync-cost-centers.ts",
     "test:account:postgres": "tsx --test src/services/account.postgres.test.ts"

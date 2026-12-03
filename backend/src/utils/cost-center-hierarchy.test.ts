@@ -8,6 +8,7 @@ import {
   normalizeCard,
   resolveUnit,
   toCostCenterSyncItem,
+  withSupervisor,
   tractorPrefixedCard,
   type CostCenterHierarchyRow,
   type EmployeeIdentity,
@@ -216,4 +217,20 @@ it('reads 20-prefixed badges as TRACTOR badges without the prefix', () => {
   assert.equal(items[0].leaderDayUnit, T);
   assert.deepEqual(unresolved, ['5000 Gerente']);
   assert.deepEqual(collectSupervisors(items), [{ unit: T, card: '35' }]);
+});
+
+it('gives a manually assigned supervisor both shifts without taking leaders from the base API supervisor', () => {
+  const base = row({
+    leaderDayCard: '100', leaderDayUnit: P,
+    leaderNightCard: '200', leaderNightUnit: P,
+    supervisorDayCard: '900', supervisorDayName: 'BASE', supervisorDayUnit: P,
+  });
+
+  assert.deepEqual(
+    collectSupervisorLeaderLinks([withSupervisor(base, sup901)], sup901).map((link) => [link.leaderCard, link.shifts]),
+    [['100', ['DAY']], ['200', ['NIGHT']]],
+  );
+  // The stored row is untouched, so the base supervisor still sees both leaders.
+  assert.equal(base.supervisorDayCard, '900');
+  assert.equal(collectSupervisorLeaderLinks([base], sup900).length, 2);
 });
