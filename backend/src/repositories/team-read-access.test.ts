@@ -21,7 +21,7 @@ const users: Record<string, { id: string; name: string; role: string; active: bo
   admin: { id: 'admin', name: 'Admin', role: 'ADMIN', active: true, cardNumber: '1', unit: 'TRACTOR' },
 };
 
-function repository(options: { teamActive?: boolean } = {}) {
+function repository(options: { teamActive?: boolean; assignments?: Array<{ unit: string; cardNumber: string; costCenterId: string }> } = {}) {
   const currentTeam = { ...team, active: options.teamActive ?? true };
   const prisma = {
     teamMember: {
@@ -36,11 +36,16 @@ function repository(options: { teamActive?: boolean } = {}) {
         .filter((u) => where.OR.some((key: any) => key.unit === u.unit && key.cardNumber === u.cardNumber)),
     },
     team: { findUnique: async () => currentTeam },
+    supervisorCostCenter: {
+      findMany: async ({ where }: any) => (options.assignments ?? [])
+        .filter((a) => a.unit === where.unit && a.cardNumber === where.cardNumber),
+    },
     costCenter: {
       findMany: async ({ where }: any) => {
         const isSofia = where.OR.some((clause: any) => clause.supervisorDayCard === '900' && clause.supervisorDayUnit === 'PEDERTRACTOR');
-        return isSofia
-          ? [{ costCenter: '1', description: 'CC', group: null, leaderDayCard: '100', leaderDayName: 'Ana Líder', leaderDayUnit: 'TRACTOR', leaderNightCard: null, leaderNightName: null, leaderNightUnit: null, supervisorDayCard: '900', supervisorDayName: 'Sofia Supervisora', supervisorDayUnit: 'PEDERTRACTOR', supervisorNightCard: null, supervisorNightName: null, supervisorNightUnit: null }]
+        const isAssigned = where.OR.some((clause: any) => clause.id?.in?.includes('cc1'));
+        return isSofia || isAssigned
+          ? [{ id: 'cc1', costCenter: '1', description: 'CC', group: null, leaderDayCard: '100', leaderDayName: 'Ana Líder', leaderDayUnit: 'TRACTOR', leaderNightCard: null, leaderNightName: null, leaderNightUnit: null, supervisorDayCard: '900', supervisorDayName: 'Sofia Supervisora', supervisorDayUnit: 'PEDERTRACTOR', supervisorNightCard: null, supervisorNightName: null, supervisorNightUnit: null }]
           : [];
       },
     },
@@ -80,4 +85,12 @@ it('denies a supervisor with the same badge in the other unit', async () => {
 it('gives system admins a read-only view of any team', async () => {
   const access = await repository().findReadAccessByTeamAndUser('team', 'admin');
   assert.equal(access?.readOnly, true);
+});
+
+it('lets a supervisor with a manual cost-center assignment read the team, and the base supervisor keeps access', async () => {
+  const assignments = [{ unit: 'PEDERTRACTOR', cardNumber: '901', costCenterId: 'cc1' }];
+  const assigned = await repository({ assignments }).findReadAccessByTeamAndUser('team', 'otherSupervisor');
+  assert.equal(assigned?.readOnly, true);
+  const base = await repository({ assignments }).findReadAccessByTeamAndUser('team', 'supervisor');
+  assert.equal(base?.readOnly, true);
 });

@@ -326,12 +326,29 @@ model CostCenter {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  teams TeamCostCenter[]
+  teams                 TeamCostCenter[]
+  supervisorAssignments SupervisorCostCenter[]
 
   @@index([supervisorDayCard])
   @@index([supervisorNightCard])
 
   @@map("cost_centers")
+}
+
+/// Extra cost centers a supervisor oversees (both shifts) on top of the supervisors
+/// that come from the base API. Kept apart from cost_centers so the cost-center sync
+/// never overwrites it and the base API supervisors keep their own leaders.
+model SupervisorCostCenter {
+  id           String     @id @default(cuid())
+  unit         UnitType
+  cardNumber   String
+  costCenterId String
+  costCenter   CostCenter @relation(fields: [costCenterId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@unique([unit, cardNumber, costCenterId])
+  @@index([costCenterId])
+  @@map("supervisor_cost_centers")
 }
 
 model TeamCostCenter {
