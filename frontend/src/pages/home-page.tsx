@@ -20,7 +20,10 @@ export function HomePage() {
   const [startDialogOpen, setStartDialogOpen] = useState(false);
   const hasTeams = user?.hasTeams ?? false;
   const hasOwnedTeams = user?.hasOwnedTeams ?? false;
-  const isLeader = user?.role === 'LEADER' || user?.role === 'SUPERVISOR';
+  const isSupervisor = user?.role === 'SUPERVISOR';
+  const isLeader = user?.role === 'LEADER' || isSupervisor;
+  // A supervisor follows the teams of the leaders below them even without teams of their own.
+  const showTeamsTimeline = hasOwnedTeams || isSupervisor;
   const showRecentActivities = !hasOwnedTeams && !isLeader;
   const {
     timelineBlocks,
@@ -29,8 +32,8 @@ export function HomePage() {
     isLoadingTimeline,
     isLoadingRecent,
   } = useHomeData(selectedDate, {
-    loadTimeline: !hasOwnedTeams,
-    loadRecent: showRecentActivities,
+    loadTimeline: hasTeams && !showTeamsTimeline,
+    loadRecent: hasTeams && showRecentActivities,
   });
   const { hasTimerBar } = useActiveTimer();
 
@@ -38,16 +41,16 @@ export function HomePage() {
     <div className='relative flex min-w-0 flex-1 flex-col gap-5 pb-4'>
       <HomeDashboardHeader />
 
-      {!hasTeams ? (
+      {!hasTeams && !isSupervisor ? (
         <NoTeamMessage />
       ) : (
         <>
-          {showRecentActivities ? (
+          {hasTeams && showRecentActivities ? (
             <RecentWorkItemsCard items={recentItems} isLoading={isLoadingRecent} />
           ) : null}
 
-          {hasOwnedTeams ? (
-            <AdminTeamsDayTimeline />
+          {showTeamsTimeline ? (
+            <AdminTeamsDayTimeline showLeaderFilter={isSupervisor} />
           ) : (
             <DayTimeline
               blocks={timelineBlocks}
@@ -58,23 +61,27 @@ export function HomePage() {
             />
           )}
 
-          <StartRecentWorkDialog
-            open={startDialogOpen}
-            onOpenChange={setStartDialogOpen}
-          />
+          {hasTeams ? (
+            <>
+              <StartRecentWorkDialog
+                open={startDialogOpen}
+                onOpenChange={setStartDialogOpen}
+              />
 
-          <Button
-            type='button'
-            size='icon-lg'
-            className={cn(
-              'fixed right-6 z-20 size-14 rounded-full shadow-lg lg:right-10',
-              hasTimerBar ? 'bottom-24' : 'bottom-6',
-            )}
-            aria-label='Iniciar apontamento'
-            onClick={() => setStartDialogOpen(true)}
-          >
-            <Plus className='size-6' />
-          </Button>
+              <Button
+                type='button'
+                size='icon-lg'
+                className={cn(
+                  'fixed right-6 z-20 size-14 rounded-full shadow-lg lg:right-10',
+                  hasTimerBar ? 'bottom-24' : 'bottom-6',
+                )}
+                aria-label='Iniciar apontamento'
+                onClick={() => setStartDialogOpen(true)}
+              >
+                <Plus className='size-6' />
+              </Button>
+            </>
+          ) : null}
         </>
       )}
     </div>

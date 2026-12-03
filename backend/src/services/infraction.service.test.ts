@@ -46,11 +46,34 @@ const users = {
   leader: { id: 'leader', active: true, role: 'LEADER', production: false },
   user: { id: 'user', active: true, role: 'USER', production: false },
   inactive: { id: 'inactive', active: false, role: 'ADMIN', production: false },
+  supervisor: { id: 'supervisor', active: true, role: 'SUPERVISOR', production: false, unit: 'TRACTOR', cardNumber: '9000' },
 };
+const noShift = { Card: null, Name: null, Unit: null };
+const shiftFields = (prefix: string, value: { Card: string | null; Name: string | null; Unit: string | null }) =>
+  Object.fromEntries(Object.entries(value).map(([key, field]) => [`${prefix}${key}`, field]));
 app.decorate('prisma', {
+  supervisorCostCenter: { findMany: async () => [] },
+  // The supervisor's cost center: 'leader' (TRACTOR 2000) reports to them on the day shift.
+  costCenter: {
+    findMany: async () => [{
+      id: 'cc-1', costCenter: '100', description: 'Montagem', group: 'Produção',
+      ...shiftFields('leaderDay', { Card: '2000', Name: 'Líder Teste', Unit: 'TRACTOR' }),
+      ...shiftFields('leaderNight', noShift),
+      ...shiftFields('supervisorDay', { Card: '9000', Name: 'Supervisor', Unit: 'TRACTOR' }),
+      ...shiftFields('supervisorNight', noShift),
+    }],
+  },
   user: {
     findUnique: async ({ where }: { where: { id: keyof typeof users } }) => users[where.id] ?? null,
     findMany: async (options: any) => {
+      if (options.where.OR) {
+        assert.deepEqual(options.where, { active: true, OR: [{ unit: 'TRACTOR', cardNumber: '2000' }] });
+        return [{ id: 'leader', name: 'Líder Teste', unit: 'TRACTOR', cardNumber: '2000', role: 'LEADER', active: true }];
+      }
+      if (options.where.id) {
+        assert.deepEqual(options.where, { id: { in: ['supervisor', 'leader'] }, role: { in: ['LEADER', 'SUPERVISOR'] }, active: true });
+        return [{ id: 'leader', name: 'Líder Teste', memberships: [] }, { id: 'supervisor', name: 'Supervisor', memberships: [] }];
+      }
       if (options.where.memberships) {
         assert.deepEqual(options.where, {
           active: true,
@@ -162,6 +185,14 @@ it('validates required integer month and year without contacting P5', async () =
     assert.equal(response.statusCode, 400, params);
     assert.match(response.json().mensagem, /mês.*ano/);
   }
+  assert.equal(requests, count);
+});
+
+it('lists only themself and the leaders below them to a supervisor', async () => {
+  const count = requests;
+  const response = await app.inject({ url: '/api/infractions/leaders', headers: headers('supervisor') });
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json().dados.leaders.map(({ id }: { id: string }) => id), ['leader', 'supervisor']);
   assert.equal(requests, count);
 });
 

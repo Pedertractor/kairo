@@ -2,6 +2,10 @@ import type { TimeEntry } from '../generated/client.js';
 import { TeamRole, UserRole } from '../generated/client.js';
 import { CardHistoryRepository } from '../repositories/card-history.repository.js';
 import { CardRepository } from '../repositories/card.repository.js';
+import {
+  toHierarchyPerson,
+  type HierarchyRepository,
+} from '../repositories/hierarchy.repository.js';
 import { TaskRepository } from '../repositories/task.repository.js';
 import { TeamRepository } from '../repositories/team.repository.js';
 import { TimeEntryRepository } from '../repositories/time-entry.repository.js';
@@ -507,6 +511,13 @@ function mapTeamTimeEntry(entry: TeamEntry): TeamTimeEntrySummary | null {
   };
 }
 
+interface TeamsDayScope {
+  /** Narrow to one team admin's teams: the caller or, for a supervisor, one of their leaders. */
+  leaderId?: string;
+  /** Supervisors also see the teams of the leaders below them in the hierarchy. */
+  includeSupervisedLeaders?: boolean;
+}
+
 export class TimeEntryService {
   constructor(
     private readonly timeEntryRepository: TimeEntryRepository,
@@ -516,6 +527,10 @@ export class TimeEntryService {
     private readonly userRepository: UserRepository,
     private readonly absenceService: AbsenceService,
     private readonly cardHistoryRepository: CardHistoryRepository,
+    private readonly hierarchyRepository?: Pick<
+      HierarchyRepository,
+      'findLeaderUserIdsOfSupervisor'
+    >,
   ) {}
 
   async getActiveTimer(userId: string): Promise<ActiveTimer | null> {
@@ -1114,16 +1129,66 @@ export class TimeEntryService {
     );
   }
 
+  /**
+   * Whose teams the home timeline shows: the caller's own; for a supervisor
+   * opting in, also the teams of the leaders below them, or just one of those
+   * (or their own) when `leaderId` is picked. Any other `leaderId` is refused.
+   */
+  private async resolveTeamsDayOwnerIds(
+    userId: string,
+    { leaderId, includeSupervisedLeaders }: TeamsDayScope,
+  ): Promise<string[]> {
+    if (leaderId === userId) {
+      return [userId];
+    }
+
+    if (!includeSupervisedLeaders || !this.hierarchyRepository) {
+      if (leaderId) throw new AppError(403, MENSAGENS.PROIBIDO);
+      return [userId];
+    }
+
+    const user = await this.userRepository.findById(userId);
+
+    if (!user?.active || user.role !== UserRole.SUPERVISOR) {
+      if (leaderId) throw new AppError(403, MENSAGENS.PROIBIDO);
+      return [userId];
+    }
+
+    const leaderIds =
+      await this.hierarchyRepository.findLeaderUserIdsOfSupervisor(
+        toHierarchyPerson(user),
+      );
+
+    if (leaderId) {
+      if (!leaderIds.includes(leaderId)) {
+        throw new AppError(403, MENSAGENS.PROIBIDO);
+      }
+      return [leaderId];
+    }
+
+    return [userId, ...leaderIds];
+  }
+
   async getAdminTeamsDayDashboard(
     userId: string,
     date?: string,
     teamId?: string,
     memberUserId?: string,
+    scope: TeamsDayScope = {},
   ): Promise<AdminTeamsDayDashboard> {
-    const memberships = await this.teamRepository.findMembershipsByUserId(
-      userId,
-      { active: true, adminOnly: true },
-    );
+    const ownerIds = await this.resolveTeamsDayOwnerIds(userId, scope);
+    const seenTeamIds = new Set<string>();
+    // A team admined by both the supervisor and a leader shows up once.
+    const memberships = (
+      await this.teamRepository.findMembershipsByUserIds(ownerIds, {
+        active: true,
+        adminOnly: true,
+      })
+    ).filter((membership) => {
+      if (seenTeamIds.has(membership.team.id)) return false;
+      seenTeamIds.add(membership.team.id);
+      return true;
+    });
     const teams = memberships
       .map((membership) => ({
         id: membership.team.id,

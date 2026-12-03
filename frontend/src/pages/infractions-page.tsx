@@ -111,7 +111,8 @@ function PersonInfractions({ person }: { person: InfractionPerson }) {
 
 export function InfractionsPage() {
   const { user } = useAuth()
-  const isAdmin = user?.role === 'ADMIN'
+  // Supervisors pick between themself and the leaders below them; the API scopes the list.
+  const canPickLeader = user?.role === 'ADMIN' || user?.role === 'SUPERVISOR'
   const [month, setMonth] = useState(() => String(new Date().getMonth() + 1))
   const [year, setYear] = useState(() => String(new Date().getFullYear()))
   const [report, setReport] = useState<InfractionsReport | null>(null)
@@ -124,11 +125,11 @@ export function InfractionsPage() {
   const [leadersAttempt, setLeadersAttempt] = useState(0)
   const validYear = /^\d+$/.test(year) && Number.isSafeInteger(Number(year)) && Number(year) > 0
   const period = `${year}-${month}`
-  const selectedLeader = isAdmin ? leaders.find((leader) => leader.id === leaderId) ?? null : null
+  const selectedLeader = canPickLeader ? leaders.find((leader) => leader.id === leaderId) ?? null : null
   const visibleReport = report ? filterInfractionsByLeader(report, selectedLeader) : null
 
   useEffect(() => {
-    if (!isAdmin) return
+    if (!canPickLeader) return
     let current = true
     const controller = new AbortController()
     setLeadersState('loading')
@@ -141,7 +142,7 @@ export function InfractionsPage() {
       setLeadersState('ready')
     }).catch(() => { if (current) setLeadersState('error') })
     return () => { current = false; controller.abort() }
-  }, [isAdmin, leadersAttempt])
+  }, [canPickLeader, leadersAttempt])
 
   useEffect(() => {
     let current = true
@@ -177,7 +178,7 @@ export function InfractionsPage() {
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
-        {isAdmin && <div className="grid w-full gap-2 sm:w-72">
+        {canPickLeader && <div className="grid w-full gap-2 sm:w-72">
           <Label htmlFor="infractions-leader">Líder</Label>
           <Select value={leaderId} onValueChange={(value) => { if (value) setLeaderId(value) }} disabled={leadersState !== 'ready'} items={[
             { value: 'all', label: 'Todos os líderes' },

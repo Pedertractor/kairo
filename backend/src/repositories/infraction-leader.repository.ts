@@ -3,9 +3,11 @@ import type { PrismaClient } from '../generated/client.js';
 export class InfractionLeaderRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async list() {
+  /** Every leader / supervisor, or only those in `ids` (a supervisor and the leaders below them). */
+  async list(ids?: string[]) {
+    if (ids?.length === 0) return [];
     const leaders = await this.prisma.user.findMany({
-      where: { role: { in: ['LEADER', 'SUPERVISOR'] }, active: true },
+      where: { ...(ids ? { id: { in: ids } } : {}), role: { in: ['LEADER', 'SUPERVISOR'] }, active: true },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       select: {
         id: true, name: true,
