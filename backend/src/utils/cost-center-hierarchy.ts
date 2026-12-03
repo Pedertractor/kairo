@@ -299,6 +299,17 @@ function effectiveSupervisors(row: CostCenterHierarchyRow) {
   return { DAY: day ?? night, NIGHT: night ?? day } as const;
 }
 
+/** The row with `person` as both day and night supervisor (a manual assignment). */
+export function withSupervisor<T extends CostCenterHierarchyRow>(row: T, person: HierarchyPerson): T {
+  return {
+    ...row,
+    supervisorDayCard: person.card,
+    supervisorDayUnit: person.unit,
+    supervisorNightCard: person.card,
+    supervisorNightUnit: person.unit,
+  };
+}
+
 function leadersOf(row: CostCenterHierarchyRow) {
   return [
     ['DAY', row.leaderDayCard, row.leaderDayName, row.leaderDayUnit],
