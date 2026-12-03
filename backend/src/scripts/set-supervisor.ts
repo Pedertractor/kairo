@@ -9,10 +9,15 @@
  *
  * Dry-run by default: prints how it will look and changes nothing.
  *
- *   npm run db:set-supervisor -- --card 2085 --all                 # simulate, against the DB
- *   npm run db:set-supervisor -- --card 2085 --all --from-api      # simulate, against the base API
- *   npm run db:set-supervisor -- --card 2085 --all --apply         # write
- *   npm run db:set-supervisor -- --card 2085 --remove --apply      # delete all of this person's assignments
+ * Compiled by `npm run build` to dist/scripts/set-supervisor.js, so it runs with
+ * plain node in the container (no TypeScript there):
+ *
+ *   node dist/scripts/set-supervisor.js --card 2085 --unit PEDERTRACTOR --all            # simulate
+ *   node dist/scripts/set-supervisor.js --card 2085 --unit PEDERTRACTOR --all --apply    # write
+ *   node dist/scripts/set-supervisor.js --card 2085 --unit PEDERTRACTOR --remove --apply # undo
+ *
+ * In development: npm run db:set-supervisor -- <same flags> (runs the .ts with tsx).
+ * --from-api simulates against the base API instead of the DB.
  *
  * Scope: --all | --cost-centers 8032,8038
  * Optional: --unit PEDERTRACTOR|TRACTOR (inferred from the cost centers when omitted),
@@ -21,10 +26,10 @@
 import 'dotenv/config';
 import { writeFileSync } from 'node:fs';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient, UserRole } from '../src/generated/client.js';
-import { externalApi } from '../src/lib/external-api.js';
-import { HierarchyRepository } from '../src/repositories/hierarchy.repository.js';
-import { EmployeeService } from '../src/services/employee.service.js';
+import { PrismaClient, UserRole } from '../generated/client.js';
+import { externalApi } from '../lib/external-api.js';
+import { HierarchyRepository } from '../repositories/hierarchy.repository.js';
+import { EmployeeService } from '../services/employee.service.js';
 import {
   assignUnits,
   collectSupervisorLeaderLinks,
@@ -35,7 +40,7 @@ import {
   type HierarchyPerson,
   type HierarchyUnit,
   type SupervisorLeaderLink,
-} from '../src/utils/cost-center-hierarchy.js';
+} from '../utils/cost-center-hierarchy.js';
 
 type Row = CostCenterHierarchyRow & { id?: string };
 
@@ -65,6 +70,7 @@ function parseArgs(argv: string[]) {
   if (unit && unit !== 'PEDERTRACTOR' && unit !== 'TRACTOR') throw new Error('--unit deve ser PEDERTRACTOR ou TRACTOR.');
   if (scopes.length !== 1) throw new Error('Escolha um: --all, --cost-centers a,b,c ou --remove.');
   if (args.has('apply') && args.has('from-api')) throw new Error('--from-api é só para simular; --apply grava a partir do banco.');
+  if (args.has('apply') && !unit) throw new Error('Com --apply, informe --unit PEDERTRACTOR ou TRACTOR (o mesmo crachá existe nas duas unidades).');
 
   return {
     card,
@@ -188,7 +194,10 @@ async function main() {
       !!me && me.active && !me.production && (me.role === UserRole.USER || me.role === UserRole.LEADER);
 
     const md: string[] = [];
-    md.push(`# Supervisor: ${person.name ?? '?'} (${person.unit}-${person.card})`, '');
+    md.push(`# Supervisor: ${me?.name ?? person.name ?? '?'} (${person.unit}-${person.card})`, '');
+    if (!person.name) {
+      md.push(`> ⚠️ ${person.unit}-${person.card} não aparece em nenhum centro de custo. Confira se é a pessoa certa.`, '');
+    }
     md.push(
       `Modo: **${opts.apply ? 'APLICADO' : 'simulação (nada gravado)'}** · fonte: ${opts.fromApi ? 'API base' : 'banco'} · ${
         opts.scope === 'all' ? 'todos os centros de custo' : opts.scope === 'remove' ? 'remover todos os vínculos dele' : opts.costCenters.join(', ')
@@ -225,6 +234,14 @@ async function main() {
     if (!opts.apply) {
       console.log('\n[set-supervisor] Simulação: nada foi gravado. Rode de novo com --apply para gravar.');
       return;
+    }
+
+    // The same badge exists in both units for different people: only write for the
+    // exact Kairo account (unit + badge) the caller named.
+    if (opts.scope !== 'remove' && !me) {
+      throw new Error(
+        `Nenhum usuário no Kairo com ${person.unit}-${person.card}; nada foi gravado. Confira --unit e --card.`,
+      );
     }
 
     await prisma.$transaction(async (tx) => {
