@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { ActiveTimerBar } from '@/components/active-timer-bar'
 import { AppSidebar } from '@/components/app-sidebar'
+import { CollectiveLeavePrompt } from '@/components/collective-leave-prompt'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -67,6 +68,7 @@ function AppLayoutContent({
         </main>
         <ActiveTimerBar />
       </SidebarInset>
+      <CollectiveLeavePrompt />
     </>
   )
 }

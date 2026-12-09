@@ -387,16 +387,33 @@ export class AbsenceService {
     }
 
     if (absent) {
-      return this.openPeriod(user, options);
+      return (await this.openPeriod(user, options)).user;
     }
 
     return this.closePeriod(user);
   }
 
+  /**
+   * Opens an absence period like `setAbsent(userId, true, ...)` and also
+   * returns the created period, for callers that need to link to it.
+   */
+  async createPeriod(
+    userId: string,
+    options: SetAbsentOptions,
+  ): Promise<{ user: User; periodId: string }> {
+    const user = await this.userRepository.findById(userId);
+
+    if (!user || !user.active) {
+      throw new AppError(404, MENSAGENS.USUARIO_NAO_ENCONTRADO);
+    }
+
+    return this.openPeriod(user, options);
+  }
+
   private async openPeriod(
     user: User,
     options: SetAbsentOptions,
-  ): Promise<User> {
+  ): Promise<{ user: User; periodId: string }> {
     const now = new Date();
     const startedAt = options.startDate
       ? parseDateTime(options.startDate)
@@ -428,7 +445,7 @@ export class AbsenceService {
       throw new AppError(400, MENSAGENS.AUSENCIA_SOBREPOSTA);
     }
 
-    await this.absenceRepository.create({
+    const period = await this.absenceRepository.create({
       userId: user.id,
       startedAt,
       endedAt,
@@ -463,7 +480,7 @@ export class AbsenceService {
       }
     }
 
-    return updated;
+    return { user: updated, periodId: period.id };
   }
 
   private async canManageAbsenceTarget(

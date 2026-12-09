@@ -23,6 +23,8 @@ interface DatePickerProps {
   className?: string
   /** Days after this one cannot be picked. */
   maxDate?: Date
+  /** Days before this one cannot be picked. */
+  minDate?: Date
 }
 
 export function DatePicker({
@@ -34,6 +36,7 @@ export function DatePicker({
   displayFormat = 'PPP',
   className,
   maxDate,
+  minDate,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false)
 
@@ -79,7 +82,14 @@ export function DatePicker({
           mode="single"
           selected={date}
           defaultMonth={date}
-          disabled={maxDate ? { after: maxDate } : undefined}
+          disabled={
+            minDate || maxDate
+              ? [
+                  ...(minDate ? [{ before: minDate }] : []),
+                  ...(maxDate ? [{ after: maxDate }] : []),
+                ]
+              : undefined
+          }
           onSelect={(selectedDate) => {
             onDateChange(selectedDate)
             setOpen(false)

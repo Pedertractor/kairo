@@ -24,6 +24,7 @@ import {
   FolderKanbanIcon,
   HomeIcon,
   LayoutDashboardIcon,
+  PalmtreeIcon,
   UserCogIcon,
   UsersIcon,
 } from 'lucide-react';
@@ -84,6 +85,11 @@ const adminDashboardNavItems = [
     title: 'Gestão de apontamentos',
     url: '/gestao-apontamentos',
     icon: <ClockAlertIcon />,
+  },
+  {
+    title: 'Férias coletivas',
+    url: '/ferias-coletivas',
+    icon: <PalmtreeIcon />,
   },
 ];
 
