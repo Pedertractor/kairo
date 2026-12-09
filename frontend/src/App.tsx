@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/use-auth'
 import { AdminDashboardPage } from '@/pages/admin-dashboard-page'
 import { GestaoApontamentosPage } from '@/pages/gestao-apontamentos-page'
 import { AbsencesPage } from '@/pages/absences-page'
+import { CollectiveLeavesPage } from '@/pages/collective-leaves-page'
 import { InfractionsPage } from '@/pages/infractions-page'
 import { AnalyticsPage } from '@/pages/analytics-page'
 import { ChangePasswordPage } from '@/pages/change-password-page'
@@ -184,6 +185,18 @@ function App() {
             requireAdmin
           >
             <GestaoApontamentosPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/ferias-coletivas"
+        element={
+          <ProtectedRoute
+            key="ferias-coletivas"
+            title="Férias coletivas"
+            requireAdmin
+          >
+            <CollectiveLeavesPage />
           </ProtectedRoute>
         }
       />

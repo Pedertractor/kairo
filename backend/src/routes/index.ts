@@ -8,6 +8,7 @@ import { apiKeyRoutes } from './api-key.route.js';
 import { authRoutes } from './auth.route.js';
 import { cardRoutes } from './card.route.js';
 import { clientRoutes } from './client.route.js';
+import { collectiveLeaveRoutes } from './collective-leave.route.js';
 import { costCenterRoutes } from './cost-center.route.js';
 import { documentRoutes } from './document.route.js';
 import { favoriteRoutes } from './favorite.route.js';
@@ -29,6 +30,7 @@ export async function registerRoutes(app: FastifyInstance) {
   await app.register(accountRoutes, { prefix: '/api' });
   await app.register(productionRoutes, { prefix: '/api' });
   await app.register(absenceRoutes, { prefix: '/api' });
+  await app.register(collectiveLeaveRoutes, { prefix: '/api' });
   await app.register(apiKeyRoutes, { prefix: '/api' });
   await app.register(integrationRoutes, { prefix: '/api' });
   await app.register(infractionRoutes, { prefix: '/api' });

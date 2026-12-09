@@ -55,6 +55,22 @@ export class ShiftRepository {
     });
   }
 
+  /** Shift periods valid at some point of the day; latest start first. */
+  findValidOnDayForUsers(userIds: string[], dayStart: Date, dayEnd: Date) {
+    if (userIds.length === 0) {
+      return Promise.resolve([] as ShiftPeriodRecord[]);
+    }
+
+    return this.prisma.userShiftPeriod.findMany({
+      where: {
+        userId: { in: userIds },
+        startedAt: { lt: dayEnd },
+        OR: [{ endedAt: null }, { endedAt: { gt: dayStart } }],
+      },
+      orderBy: { startedAt: 'desc' },
+    });
+  }
+
   findAllUsersWithCurrentShift() {
     return this.prisma.user.findMany({
       select: {

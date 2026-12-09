@@ -96,6 +96,29 @@ export const MENSAGENS = {
   AUSENCIA_CANCELADA_SUCESSO: 'Ausência futura cancelada com sucesso',
   AUSENCIA_EDITADA_SUCESSO: 'Ausência atualizada com sucesso',
   AUSENCIA_EXCLUIDA_SUCESSO: 'Ausência excluída com sucesso',
+  FERIAS_COLETIVAS_NAO_ENCONTRADA: 'Férias coletivas não encontradas',
+  FERIAS_COLETIVAS_INDISPONIVEL:
+    'Estas férias coletivas não estão mais disponíveis para resposta',
+  FERIAS_COLETIVAS_JA_RESPONDIDA: 'Você já respondeu a estas férias coletivas',
+  FERIAS_COLETIVAS_RETORNO_INVALIDO:
+    'A data de retorno deve ser posterior à sua saída',
+  FERIAS_COLETIVAS_SOBREPOSTA:
+    'Você já tem uma ausência registrada nesse período. Escolha outra data de retorno ou fale com seu líder',
+  FERIAS_COLETIVAS_PERIODO_INVALIDO:
+    'A data de retorno padrão deve ser posterior ao último dia trabalhado',
+  FERIAS_COLETIVAS_HORARIO_INVALIDO: 'Horário de saída padrão inválido',
+  FERIAS_COLETIVAS_COM_RESPOSTAS:
+    'Não é possível alterar ou excluir férias coletivas que já receberam respostas',
+  FERIAS_COLETIVAS_ENCERRADA:
+    'O período destas férias coletivas já terminou',
+  FERIAS_COLETIVAS_CRIADA_SUCESSO: 'Férias coletivas criadas com sucesso',
+  FERIAS_COLETIVAS_ATUALIZADA_SUCESSO: 'Férias coletivas atualizadas com sucesso',
+  FERIAS_COLETIVAS_EXCLUIDA_SUCESSO: 'Férias coletivas excluídas com sucesso',
+  FERIAS_COLETIVAS_ATIVADA_SUCESSO:
+    'Férias coletivas ativadas. Os usuários verão o aviso ao acessar o Kairo',
+  FERIAS_COLETIVAS_DESATIVADA_SUCESSO: 'Férias coletivas desativadas',
+  FERIAS_COLETIVAS_CONFIRMADA_SUCESSO: 'Férias confirmadas. Boas férias!',
+  FERIAS_COLETIVAS_RECUSADA_SUCESSO: 'Resposta registrada',
   APONTAMENTO_ATUALIZADO_SUCESSO: 'Apontamento atualizado com sucesso',
   APONTAMENTO_CRIADO_SUCESSO: 'Apontamento criado com sucesso',
   APONTAMENTO_EXCLUIDO_SUCESSO: 'Apontamento excluído com sucesso',

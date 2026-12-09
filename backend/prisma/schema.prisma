@@ -133,6 +133,9 @@ model User {
 
   shiftPeriods UserShiftPeriod[]
 
+  createdCollectiveLeaves  CollectiveLeave[]         @relation("CollectiveLeaveCreatedBy")
+  collectiveLeaveResponses CollectiveLeaveResponse[]
+
   apiKeys ApiKey[]
 
   timeEntryAuditLogsAsTarget TimeEntryAuditLog[] @relation("TimeEntryAuditTarget")
@@ -199,9 +202,58 @@ model UserAbsencePeriod {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
+  collectiveLeaveResponse CollectiveLeaveResponse?
+
   @@index([userId, startedAt])
   @@index([userId, endedAt])
   @@map("user_absence_periods")
+}
+
+enum CollectiveLeaveAnswer {
+  CONFIRMED
+  DECLINED
+}
+
+/// Company-wide leave (e.g. collective vacation). While active, every non-production
+/// user gets a mandatory prompt to confirm it; a confirmation becomes a regular
+/// UserAbsencePeriod from the end of the user's shift on lastWorkDay until 00:00 of
+/// the return day the user picked. Days are YYYY-MM-DD in the app timezone.
+model CollectiveLeave {
+  id                       String   @id @default(cuid())
+  title                    String
+  lastWorkDay              String
+  defaultReturnDay         String
+  /// Departure time (minutes of day) for users without a shift on lastWorkDay.
+  fallbackDepartureMinutes Int
+  active                   Boolean  @default(false)
+  createdById              String
+  createdBy                User     @relation("CollectiveLeaveCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  responses CollectiveLeaveResponse[]
+
+  @@index([active])
+  @@map("collective_leaves")
+}
+
+model CollectiveLeaveResponse {
+  id                String                @id @default(cuid())
+  collectiveLeaveId String
+  collectiveLeave   CollectiveLeave       @relation(fields: [collectiveLeaveId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answer            CollectiveLeaveAnswer
+  /// Return day the user confirmed (YYYY-MM-DD); null when declined.
+  returnDay         String?
+  /// The absence created on confirmation; null when declined or later deleted.
+  absencePeriodId   String?               @unique
+  absencePeriod     UserAbsencePeriod?    @relation(fields: [absencePeriodId], references: [id], onDelete: SetNull)
+  respondedAt       DateTime              @default(now())
+
+  @@unique([collectiveLeaveId, userId])
+  @@index([userId])
+  @@map("collective_leave_responses")
 }
 
 model ProductionSession {
