@@ -282,12 +282,15 @@ function resolveDayEntryTeamId(entry: {
 function toTeamDayEntriesForUser(
   entries: DayEntry[],
   user: { userId: string; userName: string },
-  allowedTeamIds: Set<string>,
+  /** Keeps only entries in these teams; without it, every entry is kept. */
+  allowedTeamIds?: Set<string>,
 ): TeamDayEntry[] {
   const timelineUser = { id: user.userId, name: user.userName };
 
   return entries
     .filter((entry) => {
+      if (!allowedTeamIds) return true;
+
       const teamId = resolveDayEntryTeamId(entry);
 
       return teamId !== null && allowedTeamIds.has(teamId);
@@ -1366,6 +1369,67 @@ export class TimeEntryService {
       ...dashboard,
       teams,
       members,
+    };
+  }
+
+  /**
+   * Admin panel: the day timeline of one person, with every entry they logged
+   * whatever the team, not bound to a leader's teams.
+   */
+  async getAdminUserDayDashboard(
+    userId: string,
+    date?: string,
+  ): Promise<AdminTeamsDayDashboard> {
+    const user = await this.userRepository.findById(userId);
+
+    if (!user) {
+      throw new AppError(404, MENSAGENS.USUARIO_NAO_ENCONTRADO);
+    }
+
+    const member = { userId: user.id, userName: user.name };
+    const targetDate = date ?? formatDateKey(new Date());
+    const { dayStart, dayEnd } = parseDayBounds(targetDate);
+    const now = new Date();
+    const previousDate = shiftDateKey(targetDate, -1);
+    const { dayStart: prevStart, dayEnd: prevEnd } =
+      parseDayBounds(previousDate);
+
+    const [entries, previousEntries, absencePeriods] = await Promise.all([
+      this.timeEntryRepository.findOverlappingDay(user.id, dayStart, dayEnd),
+      this.timeEntryRepository.findOverlappingDay(user.id, prevStart, prevEnd),
+      this.absenceService.findOverlappingForUsers([user.id], dayStart, dayEnd),
+    ]);
+
+    const teamIds = [
+      ...new Set(
+        entries
+          .map(resolveDayEntryTeamId)
+          .filter((teamId): teamId is string => teamId !== null),
+      ),
+    ];
+    const teams = (
+      teamIds.length > 0
+        ? await this.teamRepository.findNamesByIds(teamIds)
+        : []
+    ).sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'));
+
+    const dashboard = assembleTeamDayDashboard(
+      targetDate,
+      toTeamDayEntriesForUser(entries, member),
+      toTeamDayEntriesForUser(previousEntries, member),
+      absencePeriods,
+      dayStart,
+      dayEnd,
+      prevStart,
+      prevEnd,
+      now,
+      new Map(teams.map((team) => [team.id, team.name])),
+    );
+
+    return {
+      ...dashboard,
+      teams,
+      members: [member],
     };
   }
 }

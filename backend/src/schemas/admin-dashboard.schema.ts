@@ -32,3 +32,11 @@ export const adminLeaderDayQuerySchema = z.object({
   date: dateKeySchema.optional(),
   userId: z.string().min(1).optional(),
 });
+
+export const adminUserParamSchema = z.object({
+  userId: z.string().min(1),
+});
+
+export const adminUserDayQuerySchema = z.object({
+  date: dateKeySchema.optional(),
+});

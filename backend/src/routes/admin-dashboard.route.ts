@@ -57,4 +57,9 @@ export async function adminDashboardRoutes(app: FastifyInstance) {
     { preHandler: [app.authenticate, requireAdmin] },
     controller.getLeaderDay,
   );
+  app.get(
+    '/admin/dashboard/users/:userId/day',
+    { preHandler: [app.authenticate, requireAdmin] },
+    controller.getUserDay,
+  );
 }
