@@ -49,7 +49,7 @@ export class AdminLeaderTimelineService {
     private readonly repository: Pick<AdminDashboardRepository, 'findTeamLeaders'>,
     private readonly timeEntryService: Pick<
       TimeEntryService,
-      'getAdminTeamsDayDashboard'
+      'getAdminTeamsDayDashboard' | 'getAdminUserDayDashboard'
     >,
   ) {}
 
@@ -83,5 +83,10 @@ export class AdminLeaderTimelineService {
       undefined,
       userId,
     );
+  }
+
+  /** The day timeline of one person, when no leader / supervisor is picked. */
+  getUserDay(userId: string, date?: string): Promise<AdminTeamsDayDashboard> {
+    return this.timeEntryService.getAdminUserDayDashboard(userId, date);
   }
 }

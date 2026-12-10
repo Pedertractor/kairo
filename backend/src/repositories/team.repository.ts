@@ -151,6 +151,14 @@ export class TeamRepository {
     });
   }
 
+  /** Names of the given teams, active or not. */
+  findNamesByIds(teamIds: string[]) {
+    return this.prisma.team.findMany({
+      where: { id: { in: teamIds } },
+      select: { id: true, name: true },
+    });
+  }
+
   addMember(teamId: string, userId: string, role: TeamRole) {
     return this.prisma.teamMember.create({
       data: {

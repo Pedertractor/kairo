@@ -26,10 +26,15 @@ function makeService(calls: unknown[][] = []) {
     findTeamLeaders: async (userId?: string) =>
       userId ? leaders.filter((leader) => leader.id === userId) : leaders,
   };
+  const empty = { date: '2026-11-26', stats: { loggedSeconds: 0, changePercent: null, activeMembers: 0 }, blocks: [], absences: [], teams: [], members: [] };
   const timeEntryService = {
     getAdminTeamsDayDashboard: async (...args: unknown[]) => {
       calls.push(args);
-      return { date: '2026-11-26', stats: { loggedSeconds: 0, changePercent: null, activeMembers: 0 }, blocks: [], absences: [], teams: [], members: [] };
+      return empty;
+    },
+    getAdminUserDayDashboard: async (...args: unknown[]) => {
+      calls.push(['user', ...args]);
+      return empty;
     },
   };
   return new AdminLeaderTimelineService(repository as never, timeEntryService as never);
@@ -49,6 +54,13 @@ describe('AdminLeaderTimelineService', () => {
     await makeService(calls).getLeaderDay('lia', '2026-11-20', 'bia');
 
     assert.deepEqual(calls, [['lia', '2026-11-20', undefined, 'bia']]);
+  });
+
+  it("delegates a person's day timeline, with no leader picked, to the per-user view", async () => {
+    const calls: unknown[][] = [];
+    await makeService(calls).getUserDay('bia', '2026-11-20');
+
+    assert.deepEqual(calls, [['user', 'bia', '2026-11-20']]);
   });
 
   it('rejects someone who is not a team-owning leader or supervisor', async () => {

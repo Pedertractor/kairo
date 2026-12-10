@@ -354,6 +354,11 @@ export function AdminDashboardPage() {
               : `Timeline da equipe de ${selectedLeader.label}`
           }
         />
+      ) : selectedUser ? (
+        <AdminLeaderDayTimeline
+          userId={selectedUser.value}
+          title={`Timeline de ${selectedUser.label}`}
+        />
       ) : null}
 
       {isLoading || !summary ? (

@@ -3,6 +3,8 @@ import {
   adminDashboardQuerySchema,
   adminLeaderDayQuerySchema,
   adminLeaderParamSchema,
+  adminUserDayQuerySchema,
+  adminUserParamSchema,
 } from '../schemas/admin-dashboard.schema.js';
 import { AdminDashboardService } from '../services/admin-dashboard.service.js';
 import type { AdminLeaderTimelineService } from '../services/admin-leader-timeline.service.js';
@@ -54,6 +56,26 @@ export class AdminDashboardController {
         params.data.leaderId,
         query.data.date,
         query.data.userId,
+      );
+
+      return sendSuccess(reply, dashboard);
+    } catch (error) {
+      return handleControllerError(error, reply);
+    }
+  };
+
+  getUserDay = async (request: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const params = adminUserParamSchema.safeParse(request.params);
+      const query = adminUserDayQuerySchema.safeParse(request.query);
+
+      if (!params.success || !query.success) {
+        throw new AppError(400, MENSAGENS.REQUISICAO_INVALIDA);
+      }
+
+      const dashboard = await this.leaderTimelineService.getUserDay(
+        params.data.userId,
+        query.data.date,
       );
 
       return sendSuccess(reply, dashboard);
